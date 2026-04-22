@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extrair Texto de Imagem</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 20px;
+        }
+        #dropZone {
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            border: 2px dashed #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            background-color: #f9f9f9;
+            cursor: pointer;
+            color: #aaa;
+            text-align: center;
+        }
+        #dropZone img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        #output {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            background-color: #f9f9f9;
+            text-align: left;
+        }
+        button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>Converter Print em Texto</h1>
+    <p>Cole uma imagem (Ctrl+V) no espaço abaixo para extrair o texto.</p>
+    <div id="dropZone">Cole sua imagem aqui (Ctrl+V)</div>
+    <div id="output">O texto extraído aparecerá aqui.</div>
+    <button id="copyButton" style="display: none;">Copiar Texto</button>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const output = document.getElementById('output');
+        const copyButton = document.getElementById('copyButton');
+
+        // Detectar e processar imagens coladas
+        dropZone.addEventListener('paste', (event) => {
+            const items = event.clipboardData.items;
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    const reader = new FileReader();
+
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.src = reader.result;
+
+                        // Substituir conteúdo do dropZone por imagem colada
+                        dropZone.innerHTML = '';
+                        dropZone.appendChild(img);
+
+                        // Processar OCR
+                        Tesseract.recognize(
+                            reader.result,
+                            'eng', // Idioma do texto na imagem
+                            {
+                                logger: info => console.log(info), // Log para depuração
+                            }
+                        ).then(({ data: { text } }) => {
+                            if (text) {
+                                // Remove quebras de linha e junta o texto em uma única linha
+                                const singleLineText = text.replace(/\s+/g, ' ').trim();
+                                output.textContent = singleLineText;
+                                copyButton.style.display = 'inline-block'; // Exibe o botão de copiar
+                            } else {
+                                output.textContent = "Nenhum texto encontrado na imagem.";
+                                copyButton.style.display = 'none';
+                            }
+                        }).catch(err => {
+                            output.textContent = `Erro ao processar a imagem: ${err.message}`;
+                            copyButton.style.display = 'none';
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                    break;
+                }
+            }
+        });
+
+        // Copiar texto para a área de transferência
+        copyButton.addEventListener('click', () => {
+            const text = output.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Texto copiado para a área de transferência!");
+            }).catch(err => {
+                alert("Falha ao copiar o texto: " + err.message);
+            });
+        });
+    </script>
+</body>
+</html>
