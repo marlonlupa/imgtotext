@@ -1,121 +1,310 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
+<html data-type="html" data-identifier="7fbfd036-f009-4e1c-b2fb-bb006e5ee60f" data-title="Conversor de Imagem em Texto (OCR)" data-version="1" width="800" height="600"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Extrair Texto de Imagem</title>
+    <title>Extrair Texto de Imagem (Aprimorado)</title>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            text-align: center;
-            margin: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #1a1a1a;
+        }
+        p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
         }
         #dropZone {
             width: 100%;
-            max-width: 600px;
-            height: 300px;
-            border: 2px dashed #ccc;
+            height: 220px;
+            border: 2px dashed #007bff;
+            border-radius: 8px;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            margin: 20px auto;
-            background-color: #f9f9f9;
+            background-color: #f8fbff;
             cursor: pointer;
-            color: #aaa;
-            text-align: center;
+            color: #007bff;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+            padding: 10px;
+        }
+        #dropZone:hover, #dropZone.dragover {
+            background-color: #e6f0ff;
+            border-color: #0056b3;
         }
         #dropZone img {
             max-width: 100%;
             max-height: 100%;
+            object-fit: contain;
+            border-radius: 4px;
         }
-        #output {
-            margin-top: 20px;
-            padding: 10px;
-            border: 1px solid #ccc;
-            background-color: #f9f9f9;
+        .drop-text {
+            font-size: 15px;
+            font-weight: 500;
+            text-align: center;
+            pointer-events: none;
+        }
+        .drop-subtext {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+            pointer-events: none;
+        }
+        #fileInput {
+            display: none;
+        }
+        #outputContainer {
+            margin-top: 25px;
             text-align: left;
         }
+        label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #444;
+            display: block;
+            margin-bottom: 8px;
+        }
+        #output {
+            min-height: 100px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background-color: #fafafa;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #007bff;
+            font-weight: 500;
+            margin: 15px 0;
+        }
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
         button {
-            margin-top: 10px;
-            padding: 10px 20px;
-            font-size: 16px;
+            flex: 1;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
             background-color: #007bff;
             color: #fff;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
         }
         button:hover {
             background-color: #0056b3;
         }
+        button.secondary {
+            background-color: #6c757d;
+        }
+        button.secondary:hover {
+            background-color: #5a6268;
+        }
     </style>
 </head>
 <body>
-    <h1>Converter Print em Texto</h1>
-    <p>Cole uma imagem (Ctrl+V) no espaço abaixo para extrair o texto.</p>
-    <div id="dropZone">Cole sua imagem aqui (Ctrl+V)</div>
-    <div id="output">O texto extraído aparecerá aqui.</div>
-    <button id="copyButton" style="display: none;">Copiar Texto</button>
+    <div class="container">
+        <h1 id="mainTitle">Converter Imagem em Texto</h1>
+        <p id="mainDesc">Cole uma imagem (Ctrl+V), arraste um arquivo ou clique para selecionar. O leitor está configurado para Português e Inglês (com acentuação).</p>
+        
+        <div id="dropZone">
+            <span class="drop-text" id="dropPrompt">Cole ou Arraste sua imagem aqui</span>
+            <span class="drop-subtext" id="dropSub">ou clique para procurar no dispositivo</span>
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <span id="loadingText">Processando OCR (Português + Inglês)...</span>
+        </div>
+
+        <div id="outputContainer">
+            <label for="output" id="outputLabel">Texto Extraído:</label>
+            <div id="output">O texto extraído aparecerá aqui após o processamento.</div>
+        </div>
+
+        <div class="button-group">
+            <button id="copyButton" style="display: none;">Copiar Texto</button>
+            <button id="clearButton" class="secondary" style="display: none;">Limpar</button>
+        </div>
+    </div>
 
     <script>
         const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
         const output = document.getElementById('output');
         const copyButton = document.getElementById('copyButton');
+        const clearButton = document.getElementById('clearButton');
+        const loading = document.getElementById('loading');
+        const dropPrompt = document.getElementById('dropPrompt');
+        const dropSub = document.getElementById('dropSub');
 
-        // Detectar e processar imagens coladas
-        dropZone.addEventListener('paste', (event) => {
+        // Gatilho para selecionar arquivo ao clicar no DropZone
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                processFile(e.target.files[0]);
+            }
+        });
+
+        // Suporte para Arrastar e Soltar (Drag & Drop)
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                processFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // Detectar e processar imagens coladas (Ctrl+V)
+        window.addEventListener('paste', (event) => {
             const items = event.clipboardData.items;
             for (const item of items) {
                 if (item.type.startsWith('image/')) {
                     const file = item.getAsFile();
-                    const reader = new FileReader();
-
-                    reader.onload = () => {
-                        const img = new Image();
-                        img.src = reader.result;
-
-                        // Substituir conteúdo do dropZone por imagem colada
-                        dropZone.innerHTML = '';
-                        dropZone.appendChild(img);
-
-                        // Processar OCR
-                        Tesseract.recognize(
-                            reader.result,
-                            'eng', // Idioma do texto na imagem
-                            {
-                                logger: info => console.log(info), // Log para depuração
-                            }
-                        ).then(({ data: { text } }) => {
-                            if (text) {
-                                // Remove quebras de linha e junta o texto em uma única linha
-                                const singleLineText = text.replace(/\s+/g, ' ').trim();
-                                output.textContent = singleLineText;
-                                copyButton.style.display = 'inline-block'; // Exibe o botão de copiar
-                            } else {
-                                output.textContent = "Nenhum texto encontrado na imagem.";
-                                copyButton.style.display = 'none';
-                            }
-                        }).catch(err => {
-                            output.textContent = `Erro ao processar a imagem: ${err.message}`;
-                            copyButton.style.display = 'none';
-                        });
-                    };
-                    reader.readAsDataURL(file);
+                    processFile(file);
                     break;
                 }
             }
         });
 
+        // Função unificada para processar o arquivo de imagem
+        function processFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert("Por favor, selecione apenas arquivos de imagem.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                // Mostrar preview da imagem
+                const img = new Image();
+                img.src = reader.result;
+                dropZone.innerHTML = '';
+                dropZone.appendChild(img);
+
+                // Exibir tela de carregamento
+                loading.style.display = 'flex';
+                output.textContent = "Reconhecendo caracteres...";
+                copyButton.style.display = 'none';
+                clearButton.style.display = 'none';
+
+                // Processar OCR com suporte a Português (por) e Inglês (eng)
+                Tesseract.recognize(
+                    reader.result,
+                    'por+eng', // Ativa ambos dicionários para garantir acentos e caracteres especiais
+                    {
+                        logger: info => {
+                            if (info.status === 'recognizing text') {
+                                document.getElementById('loadingText').textContent = `Lendo imagem: ${Math.round(info.progress * 100)}%`;
+                            }
+                        }
+                    }
+                ).then(({ data: { text } }) => {
+                    loading.style.display = 'none';
+                    if (text && text.trim() !== "") {
+                        // Limpa quebras de linhas excessivas, mas preserva a pontuação e acentuação
+                        const cleanText = text.replace(/\s+/g, ' ').trim();
+                        output.textContent = cleanText;
+                        copyButton.style.display = 'inline-block';
+                        clearButton.style.display = 'inline-block';
+                    } else {
+                        output.textContent = "Nenhum texto pôde ser extraído desta imagem.";
+                        clearButton.style.display = 'inline-block';
+                    }
+                }).catch(err => {
+                    loading.style.display = 'none';
+                    output.textContent = `Erro ao processar o OCR: ${err.message}`;
+                    clearButton.style.display = 'inline-block';
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
         // Copiar texto para a área de transferência
         copyButton.addEventListener('click', () => {
             const text = output.textContent;
             navigator.clipboard.writeText(text).then(() => {
-                alert("Texto copiado para a área de transferência!");
+                const originalText = copyButton.textContent;
+                copyButton.textContent = "Copiado! ✓";
+                copyButton.style.backgroundColor = "#28a745";
+                setTimeout(() => {
+                    copyButton.textContent = originalText;
+                    copyButton.style.backgroundColor = "#007bff";
+                }, 2000);
             }).catch(err => {
                 alert("Falha ao copiar o texto: " + err.message);
             });
         });
+
+        // Limpar tela para novo upload
+        clearButton.addEventListener('click', () => {
+            dropZone.innerHTML = '';
+            dropZone.appendChild(dropPrompt);
+            dropZone.appendChild(dropSub);
+            output.textContent = "O texto extraído aparecerá aqui após o processamento.";
+            copyButton.style.display = 'none';
+            clearButton.style.display = 'none';
+            fileInput.value = '';
+        });
     </script>
-</body>
-</html>
+
+</body></html>
